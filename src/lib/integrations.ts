@@ -36,6 +36,8 @@ export const KEYS: KeyItem[] = [
   { key: "oneDrive", vars: ["NEXT_PUBLIC_MICROSOFT_CLIENT_ID"], when: "schools", where: "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" },
   { key: "classroom", vars: ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"], when: "schools", where: "https://console.cloud.google.com/apis/credentials" },
   { key: "teams", vars: ["MICROSOFT_CLIENT_ID", "MICROSOFT_CLIENT_SECRET"], when: "schools", where: "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" },
+  // L-27 (0.19): an email when the publishing timer stops; free healthchecks.io.
+  { key: "timerWatch", vars: ["HEALTHCHECK_CRON_URL"], when: "schools", where: "https://healthchecks.io/" },
   { key: "support", vars: ["SUPPORT_WHATSAPP|NEXT_PUBLIC_SUPPORT_WHATSAPP"], optional: ["SUPPORT_EMAIL"], when: "schools", where: "https://vercel.com/dashboard" },
   // Waits for Later L-40 (Waleed, 24 Nov: "skip the email").
   { key: "email", vars: ["RESEND_API_KEY"], optional: ["ALERT_FROM"], when: "later", where: "https://resend.com/api-keys" },

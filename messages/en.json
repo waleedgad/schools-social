@@ -2166,6 +2166,11 @@
           "what": "Bring students and classes from Microsoft Teams / School Data Sync.",
           "how": "Microsoft Entra > App registrations: client ID and a client secret, with EduRoster.ReadBasic."
         },
+        "timerWatch": {
+          "name": "Timer watch",
+          "what": "Sends you an email if the every-5-minutes publishing run stops, so posts never silently fail to go out.",
+          "how": "Make a free check on healthchecks.io (period 5 minutes, grace 15 minutes) and add its ping address."
+        },
         "support": {
           "name": "Support WhatsApp",
           "what": "The WhatsApp support button in Help.",

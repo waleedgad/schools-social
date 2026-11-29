@@ -40,6 +40,10 @@ async function run(request: NextRequest) {
   const unfinished = await cleanUnfinishedUploads(admin).catch(() => 0);
   // Results for the analytics page; never let it stop publishing.
   await refreshMetrics(admin).catch(() => null);
+  // L-27: tells a free healthchecks.io check "the timer ran", so a timer
+  // that stops (posts silently never going out) sends Waleed an email.
+  const ping = (process.env.HEALTHCHECK_CRON_URL ?? "").trim();
+  if (/^https:\/\//.test(ping)) await fetch(ping, { signal: AbortSignal.timeout(3000) }).catch(() => null);
   return NextResponse.json({ published, alerts, digests, planWarnings, computersOff, cleaned, unfinished });
 }
 
