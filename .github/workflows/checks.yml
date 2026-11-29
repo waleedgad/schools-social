@@ -98,9 +98,10 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  # Build check: make the real app a school installs (Apple Silicon Mac and
-  # Windows, not signed yet) and start it once: it must read photos with its
-  # image engine and load its face engine.
+  # Build check: make the real app a school installs (Apple Silicon Mac,
+  # Intel Mac and Windows, not signed yet) and start it once: it must read
+  # photos with its image engine and load its face engine. The Intel Mac app
+  # is built and tested on a real Intel Mac.
   package:
     strategy:
       fail-fast: false
@@ -111,6 +112,13 @@ jobs:
             exe: release/mac-arm64/School Social Hub Library.app/Contents/MacOS/School Social Hub Library
             testbuild: --mac dir --arm64
             testexe: release-test/mac-arm64/School Social Hub Library.app/Contents/MacOS/School Social Hub Library
+            artifact: mac-app-apple-silicon
+          - os: macos-15-intel
+            build: --mac zip --x64
+            exe: release/mac/School Social Hub Library.app/Contents/MacOS/School Social Hub Library
+            testbuild: --mac dir --x64
+            testexe: release-test/mac/School Social Hub Library.app/Contents/MacOS/School Social Hub Library
+            artifact: mac-app-intel
           - os: windows-latest
             build: --win nsis dir
             exe: release/win-unpacked/School Social Hub Library.exe
@@ -133,6 +141,13 @@ jobs:
       # The Electron download sometimes times out (504): try three times.
       - shell: bash
         run: for i in 1 2 3; do npm ci && break; [ $i = 3 ] && exit 1; sleep 20; done
+      # The face engine stopped shipping for Intel Macs after 1.23.2, so the
+      # Intel Mac app carries that version (same models, same results).
+      - if: runner.os == 'macOS' && runner.arch == 'X64'
+        run: bash scripts/intel-mac-face-engine.sh
+      # ...and the app's own tests (faces, names, photos) pass with it.
+      - if: runner.os == 'macOS' && runner.arch == 'X64'
+        run: npm test
       - run: npm run build && npx electron-builder ${{ matrix.build }} --publish never
       # L-36: a second, robot-test copy of the same code (never uploaded or
       # given to a school) for the photo and face check; the school build
@@ -142,7 +157,7 @@ jobs:
       - if: runner.os == 'macOS'
         uses: actions/upload-artifact@v4
         with:
-          name: mac-app-apple-silicon
+          name: ${{ matrix.artifact }}
           path: desktop/release/*.zip
           retention-days: 14
       # A Windows test build (installer), kept 14 days.
