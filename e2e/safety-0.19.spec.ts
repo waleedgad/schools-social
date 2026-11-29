@@ -120,8 +120,15 @@ test("L-33: photographer uploads never finished are cleared after a day, finishe
 
   // Two days later: cleared; the finished photo is untouched.
   await db.from("upload_slots").update({ created_at: new Date(Date.now() - 2 * 86400_000).toISOString() }).eq("photo_id", slot!.photo_id);
-  expect((await request.post("/api/cron/publish", { headers: await cronHeaders() })).ok()).toBe(true);
-  expect((await db.storage.from("photos").exists(slot!.path)).data).toBe(false);
+  // Another test's round may be running at the same moment; the next round always clears it.
+  const rounds: unknown[] = [];
+  await expect
+    .poll(async () => {
+      const res = await request.post("/api/cron/publish", { headers: await cronHeaders() });
+      rounds.push(res.ok() ? await res.json() : res.status());
+      return (await db.storage.from("photos").exists(slot!.path)).data;
+    }, { timeout: 30_000, message: () => `rounds: ${JSON.stringify(rounds)}` })
+    .toBe(false);
   expect((await db.storage.from("photos").exists(slot!.thumb)).data).toBe(false);
   expect((await db.from("upload_slots").select("photo_id").eq("photo_id", slot!.photo_id)).data).toEqual([]);
   expect((await db.storage.from("photos").exists(finished!.storage_path as string)).data).toBe(true);

@@ -104,8 +104,7 @@ create table if not exists public.upload_slots (
   )
 );
 alter table public.upload_slots enable row level security;
--- No policies: members can't read or change it; the server key can.
-revoke all on public.upload_slots from anon, authenticated;
+-- No policies: members can't read or change it (row security hides every row); the server key can.
 create index if not exists upload_slots_created on public.upload_slots (created_at);
 create index if not exists upload_slots_school_fk on public.upload_slots (school_id);
 create index if not exists upload_slots_link_fk on public.upload_slots (link_id);

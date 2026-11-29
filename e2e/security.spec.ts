@@ -72,6 +72,8 @@ async function seed(sb: SupabaseClient, school: string, userId: string) {
     team_alerts: { kind: "import" },
     time_slots: { weekday: 1, at_time: "09:00" },
     upload_links: { event_id: ev.id, label: "Photographer" },
+    // 0.19 (L-33): server-key only, no member may read it.
+    upload_slots: { photo_id: crypto.randomUUID(), path: `${school}/slot.jpg`, thumb: `${school}/slot_t.jpg` },
     user_prefs: { user_id: userId },
     // 0.13: the owner's own tables (payments, notes, log) and the library keys.
     owner_log: { action: "test", reason: "secret" },
@@ -88,7 +90,7 @@ async function seed(sb: SupabaseClient, school: string, userId: string) {
 // reports for the builder; alerts waiting to be emailed).
 // Since 0.13 also the owner's own tables and the library keys, which not even
 // the school's admin reads.
-const SERVER_ONLY = ["meta_connections", "error_reports", "alert_outbox", "owner_log", "owner_notes", "payments", "school_keys"];
+const SERVER_ONLY = ["meta_connections", "error_reports", "alert_outbox", "owner_log", "owner_notes", "payments", "school_keys", "upload_slots"];
 let A: Awaited<ReturnType<typeof makeSchool>>;
 let B: Awaited<ReturnType<typeof makeSchool>>;
 let bRows: Record<string, Record<string, unknown>>;
