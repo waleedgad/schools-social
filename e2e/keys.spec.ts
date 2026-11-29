@@ -43,6 +43,9 @@ test("the owner sees which keys are on and exactly what to add", async ({ page }
   await expect(item("meta")).toContainText("Off");
   await expect(item("meta").locator("code").first()).toHaveText("META_APP_ID");
   await expect(item("gemini")).toContainText("GEMINI_API_KEY");
+  // 0.19: the publishing timer's password is made by the database (0026), no CRON_SECRET needed.
+  await expect(item("scheduler")).toContainText("On");
+  await expect(item("scheduler").locator("code")).toHaveCount(0);
   // Sign-in with Google is switched on in Supabase, not in Vercel.
   await expect(item("googleSignIn")).toContainText("Switch it on in Supabase");
   // Email waits for the email release.
