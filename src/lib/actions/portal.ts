@@ -66,7 +66,7 @@ export async function portalSlots(token: string, count: number): Promise<PortalS
   const { admin, link } = found;
   const bucket = admin.storage.from("photos");
 
-  return Promise.all(
+  const slots = await Promise.all(
     Array.from({ length: Math.min(MAX_FILES, Math.max(0, count)) }, async () => {
       const id = crypto.randomUUID();
       const path = `${link.school_id}/${id}.jpg`;
@@ -76,6 +76,14 @@ export async function portalSlots(token: string, count: number): Promise<PortalS
       return { id, path, thumb, token: a.data.token, thumbToken: b.data.token };
     }),
   );
+  // Written down so an upload that is never finished can be cleared (L-33).
+  // Before database update 0026 the table isn't there; uploads still work.
+  if (slots.length) {
+    await admin
+      .from("upload_slots")
+      .insert(slots.map((s) => ({ photo_id: s.id, school_id: link.school_id, link_id: link.id, path: s.path, thumb: s.thumb })));
+  }
+  return slots;
 }
 
 export type PortalPhoto = { id: string; width: number; height: number; size: number; name: string };
@@ -103,6 +111,7 @@ export async function portalFinish(token: string, photo: PortalPhoto, note: stri
     note: [link.label, note.trim()].filter(Boolean).join(" · ").slice(0, 280),
   });
   if (error) return false;
+  await admin.from("upload_slots").delete().eq("photo_id", photo.id);
   await admin.from("upload_links").update({ upload_count: link.upload_count + 1 }).eq("id", link.id);
   return true;
 }

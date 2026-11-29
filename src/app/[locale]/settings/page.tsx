@@ -105,7 +105,7 @@ export default async function SettingsPage({ params, searchParams }: { params: P
       <div className="min-w-0 space-y-5">
       <h2 className="text-xl font-bold">{t(`settings.tabs.${tab}`)}</h2>
       {sp.saved && <Notice tone="good">{t("settings.saved")}</Notice>}
-      {sp.error && <Notice>{t("settings.error")}</Notice>}
+      {sp.error && <Notice>{t(sp.error === "whatsappTaken" ? "settings.whatsappTaken" : "settings.error")}</Notice>}
 
       {tab === "school" && (
         <>

@@ -81,6 +81,8 @@ export async function saveConnections(formData: FormData) {
     quiet_to: time(formData.get("quietTo")),
     updated_at: new Date().toISOString(),
   });
+  // The WhatsApp number is already linked to another school (L-32, 0026).
+  if (error?.code === "23505") back(locale, "connections", { error: "whatsappTaken" });
   if (error) back(locale, "connections", { error: "save" });
   await audit("settings.connections", schoolId, { slack: !!slack, teams: !!teams });
   revalidatePath(`/${locale}/settings`);

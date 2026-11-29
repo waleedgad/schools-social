@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
-import { newSchool, watchErrors } from "./helpers";
+import { cronHeaders, newSchool, watchErrors } from "./helpers";
 
 // Scheduling and publishing (release 0.6), with no real Facebook Page:
 // - not connected: Schedule and Publish now are off, with the reason shown;
@@ -25,7 +25,7 @@ test("schedule, lose the Facebook connection, pause and retry", async ({ page, r
   const schoolId = m!.school_id as string;
   const connect = () => admin.from("meta_connections").upsert({ school_id: schoolId, page_id: "123456789", page_name: "Test Page", page_token: "not-a-real-token" });
   const status = async (id: string) => (await admin.from("posts").select("status, publish_error, attempts, scheduled_at").eq("id", id).single()).data!;
-  const cron = () => request.post("/api/cron/publish", { headers: process.env.CRON_SECRET ? { authorization: `Bearer ${process.env.CRON_SECRET}` } : {} });
+  const cron = async () => request.post("/api/cron/publish", { headers: await cronHeaders() });
 
   const write = async (about: string, ar: string, en: string) => {
     await page.goto("/en/posts/new");

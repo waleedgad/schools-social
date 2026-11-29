@@ -381,6 +381,7 @@
     "title": "School settings",
     "saved": "Settings saved.",
     "error": "Couldn't save the settings.",
+    "whatsappTaken": "This WhatsApp number is already linked to another school. Check the Phone number ID in Meta, or ask support to free it.",
     "school": "School",
     "timezone": "Time zone",
     "voice": "Captions",
@@ -2117,8 +2118,8 @@
         },
         "scheduler": {
           "name": "Scheduler secret",
-          "what": "Protects the every-5-minutes publishing run, so only Supabase's scheduled job can start it.",
-          "how": "Any long random text; the same text goes in the Supabase scheduled job's Authorization header."
+          "what": "Protects the every-5-minutes publishing run, so only the database's own timer can start it. Since 0.19 the database makes this password itself (database update 0026); nothing to add in Vercel.",
+          "how": "Run database update 0026 once in the Supabase SQL Editor. (A CRON_SECRET in Vercel also works, but isn't needed.)"
         },
         "gemini": {
           "name": "AI (Gemini)",

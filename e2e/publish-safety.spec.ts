@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import sharp from "sharp";
-import { newSchool, watchErrors } from "./helpers";
+import { cronHeaders, newSchool, watchErrors } from "./helpers";
 
 // Release 0.17 (real posting), against the stand-in for Meta (e2e/fake-meta.mjs):
 // 1. Meta busy once: the post waits and goes out on a later run, once.
@@ -51,7 +51,7 @@ async function setup(page: import("@playwright/test").Page, tag: string) {
   return { db, schoolId, pageId, igUser, makePost, stamp };
 }
 
-const cron = (request: APIRequestContext) => request.post("/api/cron/publish", { headers: process.env.CRON_SECRET ? { authorization: `Bearer ${process.env.CRON_SECRET}` } : {} });
+const cron = async (request: APIRequestContext) => request.post("/api/cron/publish", { headers: await cronHeaders() });
 const calls = async (request: APIRequestContext, prefix: string) => ((await (await request.get(`${META}/__calls?prefix=${prefix}`)).json()) as Call[]).filter((c) => c.method === "POST");
 const fail = (request: APIRequestContext, rule: object | null) => request.post(`${META}/__fail`, { data: rule ?? "" });
 const row = async (id: string) => (await admin().from("posts").select("status, publish_error, publish_reason, retry_at, fb_post_id, ig_media_id, ig_container_id, fb_url, ig_url, attempts").eq("id", id).single()).data!;

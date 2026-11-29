@@ -24,3 +24,18 @@ export function watchErrors(page: Page) {
   });
   return errors;
 }
+
+// The publishing round needs the database timer's password since 0.19
+// (L-31, update 0026); the tests read it with the server key, as the timer does.
+let cronToken: Promise<string> | null = null;
+export async function cronHeaders(): Promise<Record<string, string>> {
+  if (process.env.CRON_SECRET) return { authorization: `Bearer ${process.env.CRON_SECRET}` };
+  cronToken ??= (async () => {
+    const { createClient } = await import("@supabase/supabase-js");
+    const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+    const { data } = await db.rpc("cron_token");
+    return (data as string | null) ?? "";
+  })();
+  const token = await cronToken;
+  return token ? { authorization: `Bearer ${token}` } : {};
+}

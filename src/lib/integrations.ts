@@ -17,6 +17,8 @@ export type KeyItem = {
   where: string;
   // On without any Vercel key: switched on in Supabase instead.
   supabase?: "google" | "azure";
+  // On without any Vercel key: the database sets it up itself (0.19, "cron" = timer password from 0026).
+  database?: "cron";
   // Has a Test button on the page.
   test?: "gemini" | "meta";
 };
@@ -24,7 +26,7 @@ export type KeyItem = {
 export const KEYS: KeyItem[] = [
   { key: "database", vars: ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY"], when: "now", where: "https://supabase.com/dashboard/project/_/settings/api-keys" },
   { key: "site", vars: ["NEXT_PUBLIC_SITE_URL"], when: "now", where: "https://vercel.com/dashboard" },
-  { key: "scheduler", vars: ["CRON_SECRET"], when: "now", where: "https://vercel.com/dashboard" },
+  { key: "scheduler", vars: ["CRON_SECRET"], when: "now", where: "https://supabase.com/dashboard/project/_/sql/new", database: "cron" },
   { key: "gemini", vars: ["GEMINI_API_KEY"], optional: ["GEMINI_MODEL", "GEMINI_FALLBACK_MODEL"], when: "now", where: "https://aistudio.google.com/apikey", test: "gemini" },
   { key: "meta", vars: ["META_APP_ID", "META_APP_SECRET"], optional: ["META_CONFIG_ID", "META_GRAPH_VERSION"], when: "now", where: "https://developers.facebook.com/apps/", test: "meta" },
   { key: "googleSignIn", vars: [], when: "schools", where: "https://supabase.com/dashboard/project/_/auth/providers", supabase: "google" },
@@ -48,7 +50,9 @@ const isSet = (env: Record<string, string | undefined>, name: string) => name.sp
 export function keyStatus(env: Record<string, string | undefined>, external: Record<string, boolean>): KeyStatus[] {
   return KEYS.map((k) => {
     const missing = k.vars.filter((v) => !isSet(env, v));
-    const on = k.supabase ? pickProviders(external, { google: env.AUTH_GOOGLE, microsoft: env.AUTH_MICROSOFT }).includes(k.supabase) : missing.length === 0;
+    const on = k.supabase
+      ? pickProviders(external, { google: env.AUTH_GOOGLE, microsoft: env.AUTH_MICROSOFT }).includes(k.supabase)
+      : missing.length === 0 || (!!k.database && !!external[k.database]);
     return { ...k, on, missing, optionalSet: (k.optional ?? []).filter((v) => isSet(env, v)) };
   });
 }

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { digestDue } from "../src/lib/digest-format";
-import { watchErrors } from "./helpers";
+import { cronHeaders, watchErrors } from "./helpers";
 
 // Release 0.8, item 7: the principal's weekly digest. The numbers on the
 // page and in the Sunday email match the school's own data, in Arabic and
@@ -82,8 +82,8 @@ test("the weekly digest matches the school's numbers, page and email", async ({ 
 
   // The email: the same numbers, both languages, once a week.
   const mails = async () => ((await (await fetch("http://127.0.0.1:3998/__emails")).json()) as { to: string[]; subject: string; text: string }[]).filter((m) => m.subject.includes(`Digest school ${run}`));
-  expect((await page.request.get("/api/cron/publish")).ok()).toBe(true);
-  expect((await page.request.get("/api/cron/publish")).ok()).toBe(true);
+  expect((await page.request.get("/api/cron/publish", { headers: await cronHeaders() })).ok()).toBe(true);
+  expect((await page.request.get("/api/cron/publish", { headers: await cronHeaders() })).ok()).toBe(true);
   await expect.poll(async () => (await mails()).length).toBe(1);
   await page.waitForTimeout(1000);
   const [m] = await mails();

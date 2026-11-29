@@ -2,7 +2,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { OwnerShell } from "@/components/owner-shell";
 import { Button, Chip, Notice } from "@/components/ui";
 import { testKey } from "@/lib/actions/owner";
-import { supabaseProviders } from "@/lib/auth-providers";
+import { databaseSwitches, supabaseProviders } from "@/lib/auth-providers";
 import { keyStatus, type KeyStatus } from "@/lib/integrations";
 import { requireOwner } from "@/lib/owner";
 
@@ -17,7 +17,8 @@ export default async function OwnerKeysPage({ params, searchParams }: { params: 
   await requireOwner(locale);
   const sp = await searchParams;
   const t = await getTranslations();
-  const items = keyStatus(process.env, await supabaseProviders());
+  const [providers, switches] = await Promise.all([supabaseProviders(), databaseSwitches()]);
+  const items = keyStatus(process.env, { ...providers, ...switches });
   const groups: KeyStatus["when"][] = ["now", "schools", "later"];
 
   return (

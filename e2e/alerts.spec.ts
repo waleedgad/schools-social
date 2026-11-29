@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { watchErrors } from "./helpers";
+import { cronHeaders, watchErrors } from "./helpers";
 
 // Release 0.8, item 6: "waiting for you" alerts. They go to the people who
 // can take the step (never the writer, a teacher, someone who left, or a
@@ -39,7 +39,7 @@ async function signIn(page: Page, who: Person) {
 type Mail = { to: string[]; subject: string; text: string };
 // Every email the website sent about this post (its caption is unique).
 const mails = async (caption: string) => ((await (await fetch("http://127.0.0.1:3998/__emails")).json()) as Mail[]).filter((m) => m.text.includes(caption));
-const cron = async (page: Page) => expect((await page.request.get("/api/cron/publish")).ok()).toBe(true);
+const cron = async (page: Page) => expect((await page.request.get("/api/cron/publish", { headers: await cronHeaders() })).ok()).toBe(true);
 
 test("waiting-for-you alerts: the right people, once, after quiet hours", async ({ page }) => {
   test.setTimeout(180_000);

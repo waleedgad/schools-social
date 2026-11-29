@@ -20,3 +20,13 @@ export async function supabaseProviders(): Promise<Record<string, boolean>> {
 export async function signInProviders() {
   return pickProviders(await supabaseProviders(), { google: process.env.AUTH_GOOGLE, microsoft: process.env.AUTH_MICROSOFT });
 }
+
+// Release 0.19 (L-31): the database's own timer password (update 0026).
+// Asking with an empty password answers false when it is there, and an
+// error when the update hasn't been run yet.
+export async function databaseSwitches(): Promise<Record<string, boolean>> {
+  const { createAdminClient, isAdminConfigured } = await import("./supabase/admin");
+  if (!isAdminConfigured) return {};
+  const { error } = await createAdminClient().rpc("cron_token_ok", { p_token: "" });
+  return { cron: !error };
+}

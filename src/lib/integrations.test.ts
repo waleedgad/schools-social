@@ -34,3 +34,11 @@ test("Google and Microsoft sign-in show when switched on in Supabase", () => {
   assert.equal(keyStatus({}, { azure: true }).find((k) => k.key === "microsoftSignIn")?.on, true);
   assert.equal(keyStatus({}, {}).find((k) => k.key === "googleSignIn")?.on, false);
 });
+
+test("the scheduler is on with the database's own password or a CRON_SECRET (0.19)", () => {
+  const sched = (env: Record<string, string>, ext: Record<string, boolean>) => keyStatus(env, ext).find((k) => k.key === "scheduler")?.on;
+  assert.equal(sched({}, {}), false);
+  assert.equal(sched({}, { cron: true }), true);
+  assert.equal(sched({ CRON_SECRET: "x" }, {}), true);
+  assert.equal(sched({}, { cron: false }), false);
+});

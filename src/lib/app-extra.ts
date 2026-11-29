@@ -322,9 +322,19 @@ export async function handleExtra(ctx: PostCtx, body: Body, locale: "ar" | "en")
           box: Array.isArray(i.box) ? i.box.slice(0, 4) : [0, 0, 0, 0], student_code: String(i.student).slice(0, 40), class_name: className, score: i.score, created_by: userId,
         }))
         .filter((r) => r.photo_id || r.crop_path);
-      if (rows.length) await supabase.from("face_checks").upsert(rows, { onConflict: "school_id,mac_id", ignoreDuplicates: true });
+      // Only this school's own photos (the database also refuses others since
+      // 0.19, L-32); one stray id must not stop the rest of the batch.
+      const ids = [...new Set(rows.map((r) => r.photo_id).filter((p): p is string => !!p && /^[0-9a-f-]{36}$/.test(p)))];
+      const ownPhotos = new Set<string>();
+      for (let i = 0; i < ids.length; i += 200) {
+        const { data } = await supabase.from("photos").select("id").eq("school_id", schoolId).in("id", ids.slice(i, i + 200));
+        for (const p of data ?? []) ownPhotos.add(p.id as string);
+      }
+      for (const r of rows) if (r.photo_id && !ownPhotos.has(r.photo_id)) r.photo_id = null;
+      const keep = rows.filter((r) => r.photo_id || r.crop_path);
+      if (keep.length) await supabase.from("face_checks").upsert(keep, { onConflict: "school_id,mac_id", ignoreDuplicates: true });
       await clearExpiredChecks(supabase, schoolId);
-      return { ok: true, sent: rows.length };
+      return { ok: true, sent: keep.length };
     }
     case "faceAnswers": {
       const { data } = await supabase.from("face_checks").select("mac_id, student_code, answer").eq("school_id", schoolId).not("answer", "is", null).limit(1000);

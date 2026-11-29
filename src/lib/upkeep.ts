@@ -67,3 +67,29 @@ export async function cleanOldWebCopies(admin: SupabaseClient, now = new Date())
   if (perSchool.size) await admin.from("audit_log").insert([...perSchool].map(([school_id, count]) => ({ school_id, user_id: null, action: "photos.cleaned", target: null, details: { count } })));
   return removed.size;
 }
+
+// L-33: photographer upload slots handed out over a day ago and never
+// finished (page closed, signal lost). Their files are removed; a slot whose
+// photo was saved after all is only crossed off, its files stay. Runs on
+// every timer round, a batch at a time (cheap when there is nothing to do).
+export async function cleanUnfinishedUploads(admin: SupabaseClient, now = Date.now()) {
+  const { data, error } = await admin
+    .from("upload_slots")
+    .select("photo_id, school_id, path, thumb")
+    .lt("created_at", new Date(now - DAY).toISOString())
+    .limit(200);
+  if (error || !data?.length) return 0;
+  const slots = data as { photo_id: string; school_id: string; path: string; thumb: string }[];
+  const { data: saved } = await admin.from("photos").select("id").in("id", slots.map((s) => s.photo_id));
+  const keep = new Set((saved ?? []).map((p) => p.id as string));
+  // Only files inside the school's own folder, never anything else.
+  const own = (s: { school_id: string }, f: string) => f.startsWith(`${s.school_id}/`) && !f.includes("..");
+  const unfinished = slots.filter((s) => !keep.has(s.photo_id));
+  const files = unfinished.flatMap((s) => [s.path, s.thumb].filter((f) => own(s, f)));
+  for (let i = 0; i < files.length; i += 500) {
+    const { error: rmError } = await admin.storage.from("photos").remove(files.slice(i, i + 500));
+    if (rmError) return 0;
+  }
+  await admin.from("upload_slots").delete().in("photo_id", slots.map((s) => s.photo_id));
+  return unfinished.length;
+}
