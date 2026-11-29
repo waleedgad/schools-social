@@ -28,7 +28,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx -y supabase@2.122.1 start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - run: |
+          start() { npx -y supabase@2.122.1 start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta; }
+          start || { npx -y supabase@2.122.1 stop --no-backup || true; sleep 15; start; }
       # Test database settings must be in place BEFORE the build.
       - run: grep -v '^#' e2e/test-db.env >> "$GITHUB_ENV"
       - run: npm run build
