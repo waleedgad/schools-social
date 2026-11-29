@@ -56,6 +56,13 @@ test("the owner sees which keys are on and exactly what to add", async ({ page }
   await page.goto("/ar/owner/keys");
   await expect(page.getByRole("heading", { name: "المفاتيح والتشغيل", level: 1 })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("keys-ar.png"), fullPage: true });
+  // B-142: on a phone the long key names wrap instead of pushing the page sideways.
+  await page.setViewportSize({ width: 412, height: 915 });
+  for (const l of ["en", "ar"]) {
+    await page.goto(`/${l}/owner/keys`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
 
   // The site with a Gemini key (port 3124, stand-in Gemini): Test says it works.
   await signIn(page, owner.email, "http://localhost:3124");

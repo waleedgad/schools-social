@@ -46,7 +46,7 @@ export default async function OwnerKeysPage({ params, searchParams }: { params: 
                         <p>
                           {t("owner.keys.add")}{" "}
                           {k.missing.map((v) => (
-                            <code key={v} dir="ltr" className="me-1 rounded bg-foreground/[.06] px-1.5 py-0.5 text-xs">
+                            <code key={v} dir="ltr" className="me-1 inline-block max-w-full break-all rounded bg-foreground/[.06] px-1.5 py-0.5 text-xs">
                               {v.split("|")[0]}
                             </code>
                           ))}
@@ -59,7 +59,7 @@ export default async function OwnerKeysPage({ params, searchParams }: { params: 
                     <p className="text-xs text-muted">
                       {t("owner.keys.optional")}{" "}
                       {k.optional.map((v) => (
-                        <code key={v} dir="ltr" className="me-1 rounded bg-foreground/[.06] px-1.5 py-0.5">
+                        <code key={v} dir="ltr" className="me-1 inline-block max-w-full break-all rounded bg-foreground/[.06] px-1.5 py-0.5">
                           {v}
                           {k.optionalSet.includes(v) ? " ✓" : ""}
                         </code>
