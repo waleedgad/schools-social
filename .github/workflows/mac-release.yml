@@ -79,7 +79,7 @@ jobs:
           cp release/*.zip "../out/SchoolSocialHub-Library-$V-mac-${{ matrix.name }}.zip"
           cp release/*.dmg "../out/SchoolSocialHub-Library-$V-mac-${{ matrix.name }}.dmg"
           ls -l ../out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mac-release-${{ matrix.arch }}
           path: |
