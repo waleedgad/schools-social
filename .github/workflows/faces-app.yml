@@ -32,14 +32,14 @@ jobs:
         working-directory: desktop
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - run: for i in 1 2 3; do npm ci && break; [ $i = 3 ] && exit 1; sleep 20; done
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/face-bench-photos
           key: face-bench-photos-v1-${{ hashFiles('desktop/bench/faces/people.json', 'desktop/bench/faces/fetch.mjs') }}
@@ -53,7 +53,7 @@ jobs:
       - if: runner.os == 'macOS'
         run: FACE_PHOTOS=~/face-bench-photos npx playwright test e2e/faces-real.spec.ts
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: faces-app-${{ matrix.os }}
           path: |

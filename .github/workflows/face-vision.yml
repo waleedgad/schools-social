@@ -21,8 +21,8 @@ jobs:
       run:
         working-directory: desktop
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -31,7 +31,7 @@ jobs:
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
       - run: npm run build
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/face-bench-photos
           key: face-bench-photos-mac-v1-${{ hashFiles('desktop/bench/faces/people.json', 'desktop/bench/faces/fetch.mjs') }}
@@ -39,7 +39,7 @@ jobs:
         run: node bench/faces/fetch.mjs ~/face-bench-photos 50
       - name: Check Apple Vision
         run: node bench/faces/vision.mjs ~/face-bench-photos 12
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: vision-report

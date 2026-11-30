@@ -28,8 +28,8 @@ jobs:
       run:
         working-directory: desktop
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -42,14 +42,14 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -y -q libheif-examples
       # Restored and saved separately: the download is kept even when a
       # later step fails.
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@v6
         with:
           path: ~/school-set-photos
           key: school-set-photos-v1-${{ hashFiles('desktop/bench/school-set/school.json', 'desktop/bench/school-set/fetch.mjs') }}
           restore-keys: school-set-photos-v1-
       - name: Download the photos
         run: node bench/school-set/fetch.mjs ~/school-set-photos 20
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v6
         with:
           path: ~/school-set-photos
           key: school-set-photos-v1-${{ hashFiles('desktop/bench/school-set/school.json', 'desktop/bench/school-set/fetch.mjs') }}
@@ -78,7 +78,7 @@ jobs:
         run: |
           gh release view test-set-v1 >/dev/null 2>&1 || gh release create test-set-v1 --draft --title "Test school set" --notes "Realistic test school drive built by the Test school set workflow. Not for schools: test data only. Photos: public domain NASA astronaut photos from Wikimedia Commons (see CREDITS.md inside)." --target "$GITHUB_SHA"
           gh release upload test-set-v1 ~/school-set.zip ~/school-set/manifest.json --clobber
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: school-set-report
           path: |
@@ -86,7 +86,7 @@ jobs:
             ~/school-set/manifest.json
             ~/school-set/README.md
           retention-days: 30
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: school-set-zip
           path: ~/school-set.zip
@@ -109,15 +109,15 @@ jobs:
         working-directory: desktop
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - run: for i in 1 2 3; do npm ci && break; [ $i = 3 ] && exit 1; sleep 20; done
       - run: npm run build
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: school-set-zip
           path: ${{ runner.temp }}
@@ -129,7 +129,7 @@ jobs:
       - name: Run the app on the school drive (Mac, Windows)
         if: runner.os != 'Linux'
         run: SCHOOL_SET="$RUNNER_TEMP/school-set" npx playwright test e2e/school-set.spec.ts --trace off
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: school-set-app-${{ matrix.os }}
