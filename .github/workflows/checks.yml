@@ -145,9 +145,10 @@ jobs:
       # Intel Mac app carries that version (same models, same results).
       - if: runner.os == 'macOS' && runner.arch == 'X64'
         run: bash scripts/intel-mac-face-engine.sh
-      # ...and the app's own tests (faces, names, photos) pass with it.
+      # ...and the app's own tests (faces, names, photos) pass with it. The
+      # speed limits are set for Apple Silicon, so they are left out here.
       - if: runner.os == 'macOS' && runner.arch == 'X64'
-        run: npm test
+        run: npm run build && node --test $(ls dist/core/*.test.js | grep -v speed.test)
       - run: npm run build && npx electron-builder ${{ matrix.build }} --publish never
       # L-36: a second, robot-test copy of the same code (never uploaded or
       # given to a school) for the photo and face check; the school build

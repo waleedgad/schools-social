@@ -45,7 +45,7 @@ jobs:
       # The face engine stopped shipping for Intel Macs after 1.23.2, so the
       # Intel app carries that version; its own tests must pass with it.
       - if: matrix.arch == 'x64'
-        run: bash scripts/intel-mac-face-engine.sh && npm test
+        run: bash scripts/intel-mac-face-engine.sh && npm run build && node --test $(ls dist/core/*.test.js | grep -v speed.test)
       - name: Build (signed and notarised when the secrets are there)
         run: |
           if [ -z "$CSC_LINK" ]; then unset CSC_LINK CSC_KEY_PASSWORD; export CSC_IDENTITY_AUTO_DISCOVERY=false; echo "No certificate yet: building unsigned"; fi
