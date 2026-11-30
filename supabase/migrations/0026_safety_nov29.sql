@@ -16,6 +16,8 @@ create table if not exists private.cron_secret (
   created_at timestamptz not null default now()
 );
 revoke all on private.cron_secret from public, anon, authenticated;
+-- A second lock (Supabase's SQL Editor asks for it); the owner still reads it.
+alter table private.cron_secret enable row level security;
 insert into private.cron_secret default values on conflict do nothing;
 
 -- The website asks "is this the timer's password?" (server key only).
