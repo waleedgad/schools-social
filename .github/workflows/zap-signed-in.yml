@@ -1,0 +1,57 @@
+# 0.20 (Later L-35): the free ZAP scanner visits the pages BEHIND sign-in
+# (Today, Posts, Library, Calendar, Settings, Owner ...) on the local test
+# website as a signed-in school lead who is also the owner. Passive scan
+# only: it reads pages and answers and never changes data on purpose.
+# Weekly and by hand; reports only, never stops other work. Report kept as
+# "zap-signed-in-report"; findings are written in tracker/security-check.md.
+name: ZAP scan (signed in)
+
+on:
+  schedule:
+    - cron: "11 4 * * 1"
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/zap-signed-in.yml", "scripts/zap-signin.mjs"]
+
+permissions:
+  contents: read
+
+jobs:
+  signed-in:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx -y supabase@2.122.1 start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - run: grep -v '^#' e2e/test-db.env | sed 's#localhost:3123#localhost:3000#' >> "$GITHUB_ENV"
+      - run: npm run build
+      - run: |
+          (npx next start -p 3000 > next.log 2>&1 &)
+          for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/en/login && break; sleep 1; done
+      - run: node scripts/zap-signin.mjs http://localhost:3000
+      - name: The cookie really signs in (Today opens, no jump to sign-in)
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" -H "Cookie: $(cat zap-cookie.txt)" http://localhost:3000/en/today)
+          echo "Today page answered $code"; [ "$code" = 200 ]
+      - name: ZAP scan as a signed-in member
+        run: |
+          mkdir -p zap && chmod 777 zap
+          # ZAP's own way to add a header to every request (cookie = signed in).
+          docker run --network=host -v "$PWD/zap:/zap/wrk:rw" \
+            -e ZAP_AUTH_HEADER=Cookie -e ZAP_AUTH_HEADER_VALUE="$(cat zap-cookie.txt)" -e ZAP_AUTH_HEADER_SITE=localhost \
+            ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://localhost:3000/en/today -m 5 -a -j -I \
+            -r zap-signed-in.html -J zap-signed-in.json -w zap-signed-in.md || true
+          cat zap/zap-signed-in.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: zap-signed-in-report
+          path: |
+            zap/
+            next.log
