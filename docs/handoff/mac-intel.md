@@ -13,3 +13,10 @@ Waleed's rule from 29 Nov: every release gets BOTH Mac apps (Apple Silicon + Int
 - Run "Mac release" (Actions tab, Run workflow) on the release branch for each version: 0.18 done from this branch; 0.19 gets both once this branch is in main (0.19 branch claude/project-thread-6rnwxy does not touch these workflows).
 - Copy zips into /mnt/project-files/versions/.
 - Main is fast-forwarded only after Waleed's OK.
+
+## State 30 Nov ~00:45 UTC
+- Full Checks green on 72a1cab (run 46327255877), incl. Intel package job.
+- Mac release run 46327268297 green: draft release desktop-v0.18.0-mac (https://github.com/waleedgad/schools-social/releases/tag/untagged-07fecb04e5e6512a9d00) holds SchoolSocialHub-Library-0.18.0-mac-AppleSilicon.zip and -mac-Intel.zip; both copied to /mnt/project-files/versions/. Windows 0.18.0 draft untouched.
+- 0.19 has no Mac/Windows changes (version stays 0.18.0), so these files are the 0.19 Mac apps too.
+- B-143 logged: B-141 robot test failed once on Linux (passed next run).
+- Waiting: Waleed's OK to bring this branch into main (workflow-only; 0.19 branch also starts at bd558c9, so whichever goes second merges the other).
