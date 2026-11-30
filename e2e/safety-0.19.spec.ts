@@ -127,7 +127,7 @@ test("L-33: photographer uploads never finished are cleared after a day, finishe
       const res = await request.post("/api/cron/publish", { headers: await cronHeaders() });
       rounds.push(res.ok() ? await res.json() : res.status());
       return (await db.storage.from("photos").exists(slot!.path)).data;
-    }, { timeout: 30_000, message: () => `rounds: ${JSON.stringify(rounds)}` })
+    }, { timeout: 30_000, message: "the unfinished upload is cleared by a timer round" })
     .toBe(false);
   expect((await db.storage.from("photos").exists(slot!.thumb)).data).toBe(false);
   expect((await db.from("upload_slots").select("photo_id").eq("photo_id", slot!.photo_id)).data).toEqual([]);
