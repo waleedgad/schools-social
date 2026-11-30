@@ -1093,12 +1093,27 @@ function syncOptedOut(photoIds: number[]) {
     const done = () => {
       if (blurAsked.get(r.id) === key) blurAsked.delete(r.id);
     };
-    exclusive(() => reblurWebCopy(sb, r.remote_id, r.path, boxes))
-      .then(() => db.prepare("update photos set web_blur = ? where id = ?").run(boxes.length ? key : null, r.id))
+    // A send that fails once (the network, a busy server) is tried again
+    // while it is still the last choice; before, one failure left the photo
+    // blocked on the website until the next change (B-144).
+    const attempt = (n: number): Promise<void> =>
+      exclusive(() => reblurWebCopy(sb, r.remote_id, r.path, boxes))
+        .then(() => {
+          db.prepare("update photos set web_blur = ? where id = ?").run(boxes.length ? key : null, r.id);
+        })
+        .catch(async (e) => {
+          log(`blur ${r.id} (try ${n + 1}): ${e}`);
+          if (n < 2 && blurAsked.get(r.id) === key) {
+            await new Promise((ok) => setTimeout(ok, 2000 * (n + 1)));
+            if (blurAsked.get(r.id) === key) return attempt(n + 1);
+            return;
+          }
+          throw e;
+        });
+    attempt(0)
       .then(done)
-      .catch((e) => {
+      .catch(() => {
         done();
-        log(`blur ${r.id}: ${e}`);
         setOptedOut(sb, [{ remoteId: r.remote_id, optedOut: !!r.opted }]).catch(() => {});
       });
   }

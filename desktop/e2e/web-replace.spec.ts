@@ -1,6 +1,6 @@
 import { _electron, expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import sharp from "sharp";
@@ -112,7 +112,13 @@ test("web copies: blurred for students who can't appear, replaced when the photo
     await call("setCanPost", "NO1", false);
     await call("setCanPost", "NO1", true);
     await call("setCanPost", "NO1", false);
-    await expect.poll(boxes, { timeout: 60_000, message: "B-141: off, on, off quickly ends blurred" }).toBe(1);
+    await expect.poll(boxes, { timeout: 60_000, message: "B-141: off, on, off quickly ends blurred" }).toBe(1).catch(async (e) => {
+      // Say whether the copy was left blocked (safe) or plain, and what the app logged (B-144).
+      const r = (await web())[0];
+      const logFile = path.join(userData, "app.log");
+      const tail = existsSync(logFile) ? readFileSync(logFile, "utf8").split("\n").slice(-15).join("\n") : "(no app log)";
+      throw new Error(`${e}\nweb copy: ${JSON.stringify({ boxes: (r.blur_boxes as unknown[]).length, blocked: r.contains_opted_out })}\napp log:\n${tail}`);
+    });
     await call("setCanPost", "NO1", true);
     await call("setCanPost", "NO1", false);
     await call("setCanPost", "NO1", true);
