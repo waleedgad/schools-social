@@ -68,7 +68,9 @@ jobs:
       - name: The app really is built for this kind of Mac
         run: |
           file "release/${{ matrix.out }}/School Social Hub Library.app/Contents/MacOS/School Social Hub Library" | tee /dev/stderr | grep -q "${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }}"
-          find "release/${{ matrix.out }}/School Social Hub Library.app" -name '*.node' -exec file {} \; | tee /dev/stderr | grep -v "${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }}" | grep -q . && { echo "A part is built for the wrong Mac"; exit 1; } || true
+          # Image and face engines must match this Mac (the database package
+          # carries spare files for every system and picks its own one).
+          find "release/${{ matrix.out }}/School Social Hub Library.app" -name '*.node' -not -path '*/prebuilds/*' -exec file {} \; | tee /dev/stderr | grep -v "${{ matrix.arch == 'x64' && 'x86_64' || 'arm64' }}" | grep -q . && { echo "A part is built for the wrong Mac"; exit 1; } || true
       # Plain names, so a school can tell the two apart.
       - name: Name the files for Apple Silicon or Intel
         run: |
