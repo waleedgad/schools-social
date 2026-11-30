@@ -1,0 +1,45 @@
+# 0.20 (Later L-23): Electronegativity, a free scanner (Apache-2.0) from
+# Doyensec, reads the Mac/Windows app code for unsafe Electron settings.
+# Fails only on a HIGH finding; every MEDIUM/LOW one was looked at and is
+# written in tracker/security-check.md ("Electronegativity", 1 Dec 2026).
+# The full list is kept as "electronegativity-report".
+name: App security scan
+
+on:
+  push:
+    paths: ["desktop/src/**", ".github/workflows/electronegativity.yml"]
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: electronegativity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Scan the app code
+        run: |
+          ver=$(node -p "require('./desktop/package.json').devDependencies.electron.replace(/[^0-9.]/g,'')")
+          npx -y @doyensec/electronegativity@1.10.3 -i desktop/src -e "$ver" -o electronegativity.csv
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: electronegativity-report
+          path: electronegativity.csv
+      - name: No HIGH findings
+        run: |
+          if grep -q '"HIGH"' electronegativity.csv; then
+            echo "HIGH findings:"; grep '"HIGH"' electronegativity.csv; exit 1
+          fi
+          echo "No HIGH findings ($(($(wc -l < electronegativity.csv) - 1)) MEDIUM/LOW, reviewed in tracker/security-check.md)."

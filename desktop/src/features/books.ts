@@ -144,7 +144,8 @@ export function booksApi(ctx: Ctx): Api {
     const size = pageSize(spec);
     const cssW = (size.mmW / 25.4) * 96, cssH = (size.mmH / 25.4) * 96;
     const zoom = pxWidth ? pxWidth / cssW : 1;
-    const w = new BrowserWindow({ show: false, width: Math.ceil(cssW * zoom), height: Math.ceil(cssH * zoom), useContentSize: true, webPreferences: { offscreen: true } });
+    // Book pages hold school text (names, captions): same locked-down window as the app (0.20, L-23 scan).
+    const w = new BrowserWindow({ show: false, width: Math.ceil(cssW * zoom), height: Math.ceil(cssH * zoom), useContentSize: true, webPreferences: { offscreen: true, contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: false } });
     try {
       await w.loadFile(tmp);
       w.webContents.setZoomFactor(zoom);
