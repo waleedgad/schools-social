@@ -28,10 +28,10 @@ const APPROVED = new Set([
 // Packages whose package.json has no usable licence field, checked by hand.
 // Each one is written in tracker/later.md so it isn't forgotten.
 const CHECKED_BY_HAND = {
-  // Inside exceljs > unzipper > binary (reading class-list Excel files in the
-  // app). Its package.json states no licence; the same author's sister
-  // packages (chainsaw, binary) are MIT/X11. Later L-41: confirm or replace.
-  buffers: "MIT",
+  // (empty) 0.20, L-41: `buffers` (no licence anywhere, its source page is
+  // gone) was removed: desktop/package.json makes exceljs use unzipper 0.12,
+  // which no longer needs binary/buffers. Add a package here only with a
+  // proof link.
 };
 
 function allowed(expr) {
