@@ -55,7 +55,7 @@ const cron = async (request: APIRequestContext) => request.post("/api/cron/publi
 const calls = async (request: APIRequestContext, prefix: string) => ((await (await request.get(`${META}/__calls?prefix=${prefix}`)).json()) as Call[]).filter((c) => c.method === "POST");
 // Rules are per path, so a test clears only its own (B-146: clearing everything cleared publish-meta's rule too).
 const mine = new Set<string>();
-const fail = async (request: APIRequestContext, rule: { path: string } | null) => {
+const fail = async (request: APIRequestContext, rule: ({ path: string } & Record<string, unknown>) | null) => {
   if (rule) {
     mine.add(rule.path);
     return request.post(`${META}/__fail`, { data: rule });
