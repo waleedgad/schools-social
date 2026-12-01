@@ -45,3 +45,9 @@ next-env.d.ts
 /e2e-report
 /test-results
 .lighthouseci/
+
+# 0.20 scan and load-test outputs
+zap-cookie.txt
+zap/
+load-test.md
+sbom-*.cdx.json
