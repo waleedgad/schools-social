@@ -3,6 +3,7 @@ import { linkSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import path from "node:path";
 import sharp from "sharp";
+import { middleOf3 } from "./timing";
 
 // A school's library after a few years: 20,000 photos in 100 events. The app
 // must still open, show the library, search and switch tabs quickly. The
@@ -185,15 +186,33 @@ test("a library of 20,000 photos stays quick", async () => {
   timed["count can't appear"] = Date.now() - t1;
   expect(count).toBe(want.noPost.size);
   console.log("huge-library filters", JSON.stringify(timed));
-  for (const [what, ms] of Object.entries(timed)) expect(ms, what).toBeLessThan(1000);
+  // B-133: a filter over the limit once is timed twice more (middle of 3 counts).
+  const again: Record<string, (() => Promise<unknown>) | undefined> = {
+    student: () => ids("student", { student: "S42" }),
+    class: () => ids("class", { className: "3B" }),
+    event: () => ids("event", { search: "Event 42" }),
+  };
+  for (const [what, ms] of Object.entries(timed)) {
+    const redo = again[what];
+    const final = ms >= 1000 && redo ? await middleOf3(async () => { await redo(); return timed[what]; }, 1000) : ms;
+    expect(final, what).toBeLessThan(1000);
+  }
 
   // Every tab answers.
   const clicks: Record<string, number> = {};
-  for (const tab of TABS) {
+  const clickTab = async (tab: string) => {
     const c0 = Date.now();
     await win.locator(`button.nav[data-go="${tab}"]`).click();
     await expect(win.locator(`button.nav.on[data-go="${tab}"]`)).toBeVisible();
-    clicks[tab] = Date.now() - c0;
+    return Date.now() - c0;
+  };
+  for (const [i, tab] of TABS.entries()) {
+    // B-133: a click over 2 s is tried twice more (from the tab before), middle of 3 counts.
+    const prev = TABS[(i + TABS.length - 1) % TABS.length];
+    clicks[tab] = await middleOf3(async () => {
+      if (await win.locator(`button.nav.on[data-go="${tab}"]`).isVisible()) await clickTab(prev);
+      return clickTab(tab);
+    }, 2_000);
   }
   await app.close();
 

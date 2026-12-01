@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSy
 import { tmpdir } from "node:os";
 import path from "node:path";
 import sharp from "sharp";
+import { waitProcessGone } from "./timing";
 
 // Release 0.10, items 1-3: imports never lose, double or misfile a photo.
 // A folder stands in for the computer's list of plugged-in cards
@@ -176,9 +177,12 @@ test("closing the app in the middle of an import leaves no half photos, and the 
   const done = (await jobOf(win, job))!.done;
   // On Windows the whole app (with its helper processes) must go, or the
   // next start finds the old one still holding the library.
-  if (process.platform === "win32") execFileSync("taskkill", ["/pid", String(app.process().pid), "/T", "/F"], { stdio: "ignore" });
+  const pid = app.process().pid!;
+  if (process.platform === "win32") execFileSync("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore" });
   else app.process().kill("SIGKILL");
-  await new Promise((r) => setTimeout(r, process.platform === "win32" ? 4000 : 1000));
+  // B-133: wait until it has really gone (not a fixed pause), then a moment for the system to let go of its files.
+  await waitProcessGone(pid);
+  await new Promise((r) => setTimeout(r, process.platform === "win32" ? 1500 : 300));
   expect(done).toBeLessThan(250);
 
   ({ app, win } = await launch(userData, volumes));
