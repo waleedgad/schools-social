@@ -15,22 +15,23 @@ if (!/127\.0\.0\.1|localhost/.test(url) || !/localhost|127\.0\.0\.1/.test(base))
   process.exit(1);
 }
 const email = `zap-${Date.now()}@test.local`;
+const password = "Test-password-123";
+// School, lead and owner made with the server key, as the robot tests do.
+const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY ?? "", { auth: { persistSession: false } });
+const { data: school, error: e1 } = await admin.from("schools").insert({ name: "ZAP Test School" }).select("id").single();
+if (e1) throw e1;
+const { data: u, error: e2 } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+if (e2) throw e2;
+await admin.from("memberships").insert({ school_id: school.id, user_id: u.user.id, role: "comms_lead", full_name: "ZAP Lead" });
+await admin.from("owners").insert({ user_id: u.user.id });
+
 const browser = await chromium.launch();
 const page = await browser.newPage({ baseURL: base });
-await page.goto("/en/signup");
+await page.goto("/en/login");
 await page.getByLabel("Email").first().fill(email);
-await page.getByLabel("Password").fill("Test-password-123");
-await page.getByRole("button", { name: "Create account" }).click();
-await page.waitForURL(/\/en\/onboarding/);
-await page.getByLabel(/school name/i).fill("ZAP Test School");
-await page.getByLabel(/full name/i).fill("ZAP Lead");
-await page.getByRole("button", { name: "Create school" }).click();
-await page.waitForURL(/\/en\/(today|setup)/);
-
-const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY ?? "", { auth: { persistSession: false } });
-const { data: users } = await admin.auth.admin.listUsers();
-const me = users.users.find((u) => u.email === email);
-if (me) await admin.from("owners").insert({ user_id: me.id });
+await page.getByLabel("Password").fill(password);
+await page.getByRole("button", { name: "Sign in" }).first().click();
+await page.waitForURL(/\/en\/(today|setup|owner)/);
 
 const cookies = await page.context().cookies();
 writeFileSync("zap-cookie.txt", cookies.map((c) => `${c.name}=${c.value}`).join("; "));
