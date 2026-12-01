@@ -15,9 +15,11 @@ const igMedia = new Map(); // Instagram user -> [{ id, caption }] newest first
 const fbPosts = new Map(); // Page -> [{ id, message }] newest first
 // Check connection (release 0.17): what debug_token answers. Tests change it with POST /__token.
 let tokenInfo = { is_valid: true, scopes: null };
-// { path, message, code, subcode, status, times, drop }: calls whose path contains `path` are
+// POST /__fail { path, message, code, subcode, status, times, drop } adds a rule for that path; { clear: path } removes it; an empty body removes all.
+// Rule: calls whose path contains `path` are
 // refused (`times` of them, or all); with drop the work is done but the answer is lost (500).
-let failRule = null;
+// One rule per path, so tests running side by side (each with its own Page and Instagram ids) never clear each other's rule (B-146).
+const failRules = new Map();
 let n = 0;
 const newId = (kind) => `${kind}_${Date.now()}_${++n}`;
 
@@ -78,7 +80,10 @@ createServer(async (req, res) => {
   }
   if (url.pathname === "/__emails") return json(res, 200, emails);
   if (url.pathname === "/__fail") {
-    failRule = body ? JSON.parse(body) : null;
+    const rule = body ? JSON.parse(body) : null;
+    if (!rule) failRules.clear();
+    else if (rule.clear) failRules.delete(rule.clear);
+    else failRules.set(rule.path, rule);
     return json(res, 200, { ok: true });
   }
   if (url.pathname === "/__token") {
@@ -158,7 +163,8 @@ createServer(async (req, res) => {
     return json(res, 200, { data: { is_valid: tokenInfo.is_valid, scopes: tokenInfo.scopes ?? all, expires_at: 0 } });
   }
   let dropAnswer = false;
-  if (failRule && path.includes(failRule.path) && failRule.times !== 0) {
+  const failRule = [...failRules.values()].find((r) => path.includes(r.path) && r.times !== 0);
+  if (failRule) {
     if (typeof failRule.times === "number") failRule.times--;
     if (failRule.drop) dropAnswer = true;
     else return json(res, failRule.status ?? 400, { error: { message: failRule.message, code: failRule.code, error_subcode: failRule.subcode, is_transient: failRule.transient } });

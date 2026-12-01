@@ -53,7 +53,16 @@ async function setup(page: import("@playwright/test").Page, tag: string) {
 
 const cron = async (request: APIRequestContext) => request.post("/api/cron/publish", { headers: await cronHeaders() });
 const calls = async (request: APIRequestContext, prefix: string) => ((await (await request.get(`${META}/__calls?prefix=${prefix}`)).json()) as Call[]).filter((c) => c.method === "POST");
-const fail = (request: APIRequestContext, rule: object | null) => request.post(`${META}/__fail`, { data: rule ?? "" });
+// Rules are per path, so a test clears only its own (B-146: clearing everything cleared publish-meta's rule too).
+const mine = new Set<string>();
+const fail = async (request: APIRequestContext, rule: { path: string } | null) => {
+  if (rule) {
+    mine.add(rule.path);
+    return request.post(`${META}/__fail`, { data: rule });
+  }
+  for (const path of mine) await request.post(`${META}/__fail`, { data: { clear: path } });
+  mine.clear();
+};
 const row = async (id: string) => (await admin().from("posts").select("status, publish_error, publish_reason, retry_at, fb_post_id, ig_media_id, ig_container_id, fb_url, ig_url, attempts").eq("id", id).single()).data!;
 // The retry time is minutes away; tests move it to now instead of waiting.
 const dueNow = (id: string) => admin().from("posts").update({ retry_at: new Date(Date.now() - 1000).toISOString() }).eq("id", id);
