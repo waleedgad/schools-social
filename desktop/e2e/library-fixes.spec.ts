@@ -218,7 +218,9 @@ test("B-04: moving never makes copies, even with clashing names; undo puts them 
   expect(ids).toHaveLength(3);
   const moved = await win.evaluate((x) => (window as unknown as Hub).hub.call("moveTo", x, { title: "Book week", date: "2025-10-20" }), ids);
   expect(moved).toMatchObject({ ok: true });
-  await win.waitForTimeout(5000); // let the folder watcher see the moves
+  // B-133: wait until the moves are really on disk, then give the folder watcher a short moment to see them.
+  await expect.poll(() => `${files().length}/${readdirSync(b).length}`, { timeout: 30_000 }).toBe("7/5");
+  await win.waitForTimeout(2000);
   expect(files()).toHaveLength(7);
   expect(readdirSync(b).length).toBe(5);
   await expect.poll(() => win.evaluate("lib.list.length"), { timeout: 10_000 }).toBe(7);
@@ -226,9 +228,9 @@ test("B-04: moving never makes copies, even with clashing names; undo puts them 
   expect(count.value.counts.all).toBe(7);
 
   await win.evaluate(() => (window as unknown as Hub).hub.call("undo"));
-  await win.waitForTimeout(4000);
-  expect(readdirSync(a).sort()).toEqual(["IMG_1000.jpg", "IMG_1001.jpg", "IMG_1002.jpg", "IMG_1003.jpg", "IMG_1004.jpg"]);
-  expect(readdirSync(b).sort()).toEqual(["IMG_1000.jpg", "IMG_1001.jpg"]);
+  // B-133: wait for the files to be back, not a fixed pause.
+  await expect.poll(() => readdirSync(a).sort(), { timeout: 30_000 }).toEqual(["IMG_1000.jpg", "IMG_1001.jpg", "IMG_1002.jpg", "IMG_1003.jpg", "IMG_1004.jpg"]);
+  await expect.poll(() => readdirSync(b).sort(), { timeout: 30_000 }).toEqual(["IMG_1000.jpg", "IMG_1001.jpg"]);
   const after = (await win.evaluate(() => (window as unknown as Hub).hub.call("albums"))) as { value: { counts: { all: number } } };
   expect(after.value.counts.all).toBe(7);
   await app.close();
