@@ -9,3 +9,6 @@ Branch: claude/project-thread-8c6g94 (from main e5a51e0). Test-only changes; no 
 
 ## Next
 - One [full ci] run on the branch; then ask Waleed before fast-forwarding main.
+
+## Result
+Full CI green on 9cfb2d6 (Checks run 46723862120, all jobs incl. Mac/Windows). First run e546504 failed only on a tsc type in publish-safety (fixed). Waiting for Waleed's OK to fast-forward main.
