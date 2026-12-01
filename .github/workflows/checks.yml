@@ -23,6 +23,12 @@ jobs:
       - run: node scripts/audit-check.mjs
       # Only libraries and AI models free for commercial use (0.19, L-10 + L-18; MODELS.md).
       - run: node scripts/licence-gate.mjs . && node scripts/licence-gate.mjs models
+      # 0.20 (L-30): the list of every library inside the website (CycloneDX file, kept as "sbom").
+      - run: npx -y @cyclonedx/cyclonedx-npm@7.0.1 --omit dev --output-file sbom-website.cdx.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sbom-website
+          path: sbom-website.cdx.json
       - run: npx tsc --noEmit
       - run: npm run lint
       # Caption rules: Arabic punctuation, hashtags, banned words, learning from results, AI retries.
@@ -84,6 +90,14 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - if: runner.os == 'Linux'
         run: node ../scripts/licence-gate.mjs .
+      # 0.20 (L-30): the list of every library inside the app (CycloneDX file, kept as "sbom-app").
+      - if: runner.os == 'Linux'
+        run: npx -y @cyclonedx/cyclonedx-npm@7.0.1 --omit dev --output-file sbom-app.cdx.json
+      - if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: sbom-app
+          path: desktop/sbom-app.cdx.json
       - run: npm test
       # Robot tests: start the real app and click through every tab.
       - if: runner.os == 'Linux'

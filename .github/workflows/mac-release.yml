@@ -98,6 +98,8 @@ jobs:
         with:
           pattern: mac-release-*
           path: dl
+      # 0.20 (L-30): the list of every library inside this app goes with the draft.
+      - run: npx -y @cyclonedx/cyclonedx-npm@7.0.1 --omit dev --package-lock-only --output-file sbom-app.cdx.json desktop/package.json
       - name: Keep both Mac zips in a draft release you can download from the Releases page
         env:
           GH_TOKEN: ${{ github.token }}
@@ -106,4 +108,4 @@ jobs:
           TAG="desktop-v$V-mac"
           find dl -type f | sort
           gh release delete "$TAG" --yes 2>/dev/null || true
-          gh release create "$TAG" $(find dl -path '*/out/*.zip') --draft --target "$GITHUB_SHA" --title "School Social Hub Library $V (Mac, draft)" --notes "Draft, not published. Two Mac apps: pick the one for your Mac (Apple menu > About This Mac: 'Chip: Apple M...' = AppleSilicon, 'Processor: Intel' = Intel). Unsigned until the Apple Developer membership: after unzipping, run in Terminal: xattr -cr \"/Applications/School Social Hub Library.app\" && codesign --force --deep -s - \"/Applications/School Social Hub Library.app\""
+          gh release create "$TAG" $(find dl -path '*/out/*.zip') sbom-app.cdx.json --draft --target "$GITHUB_SHA" --title "School Social Hub Library $V (Mac, draft)" --notes "Draft, not published. Two Mac apps: pick the one for your Mac (Apple menu > About This Mac: 'Chip: Apple M...' = AppleSilicon, 'Processor: Intel' = Intel). Unsigned until the Apple Developer membership: after unzipping, run in Terminal: xattr -cr \"/Applications/School Social Hub Library.app\" && codesign --force --deep -s - \"/Applications/School Social Hub Library.app\""
