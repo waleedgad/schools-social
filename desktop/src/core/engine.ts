@@ -634,6 +634,9 @@ export class Engine {
   }
 
   queueFaceScan() {
+    // B-145: with face recognition switched off nothing is read (the photos
+    // stay marked "not read yet" and are queued when it is switched on).
+    if (!this.o.faces()) return;
     const rows = this.db
       .prepare("select id from photos where missing = 0 and thumb = 1 and faces_scanned = 0 and dup_of is null and pair_of is null")
       .all() as { id: number }[];
